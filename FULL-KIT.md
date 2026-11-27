@@ -11,7 +11,7 @@ projects in parallel, several sessions at once on the same repository, by a non-
 > settings.json without reading it). A file that already exists: propose a section-by-section
 > merge, never a duplicate. Adapt every file to the user's language: translate the rules, skills,
 > sub-agents, hook comments and messages into the language they write to you in (keep file names,
-> code and commands as they are). Finally, check that `security-reviewer` and `logic-reviewer`
+> code, commands, the `name:` values in front matter and the TYPECHECK_MAP as they are). Finally, check that `security-reviewer` and `logic-reviewer`
 > show up in the sub-agent list (`/agents`) and that `ship-to-prod` shows up in the skills list.
 
 ## What changed compared to v1
@@ -113,6 +113,7 @@ PDF, video from an HTML source), the site-scraping skill.
 
 2. **The output style**
    ```bash
+   mkdir -p ~/.claude/output-styles
    cp output-styles/personal-style.md ~/.claude/output-styles/
    ```
    Then pick this style in `/config` (or `"outputStyle"` in settings.json). This is what
@@ -148,6 +149,7 @@ PDF, video from an HTML source), the site-scraping skill.
 
 7. **The skills**
    ```bash
+   mkdir -p ~/.claude/skills
    cp -R skills/* ~/.claude/skills/
    ```
    Check that typing `/` in a session offers `ship-to-prod`.
@@ -583,7 +585,7 @@ Look only for real defects, in this order:
 2. Secrets: key, token or password in the code, the logs, an HTTP response, a commit, a URL; secret read from a file instead of the keychain or the host.
 3. Injection and unvalidated input: SQL, shell command, HTML, open redirect, file path, `JSON.parse` without a schema, user-controlled header.
 4. Guard that fails open: empty `catch`, `?? true`, permissive default value, missing rate limit on a public route, a check that cannot fail.
-5. Money and minors: amount, rate or balance modifiable from the client; double debit or credit; weakened minor detection; one fan's or creator's data exposed to another.
+5. Money and minors: amount, rate or balance modifiable from the client; double debit or credit; weakened minor detection; one user's data exposed to another.
 6. Migrations: overly broad `GRANT`, `SECURITY DEFINER` function without `search_path`, sensitive column readable by everyone, migration that ships before the code that reads it.
 
 For each defect: `file:line`, severity (critical / major / minor), what breaks, the concrete scenario (who does what, with which input). Before writing it down, verify it in the code: a defect you cannot trace to a real line is not reported. No style, no naming, no speculation.
@@ -1782,7 +1784,7 @@ if __name__ == "__main__":
 #!/bin/bash
 # Only ONE HEAVY job at a time on the shared machine (tsc, next build, full vitest).
 #
-# Why: on 2026-09-28 the mini (16 GB) ran out of memory twice in
+# Why: on 2026-09-28 a 16 GB machine ran out of memory twice in
 # 30 minutes. Cause measured in the command log: three sessions in
 # parallel each launched a `tsc --noEmit` of a big project with
 # --max-old-space-size=8192, plus vitest runs, in the same minute. Force Quit

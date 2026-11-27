@@ -12,7 +12,7 @@ Look only for real defects, in this order:
 2. Secrets: key, token or password in the code, the logs, an HTTP response, a commit, a URL; secret read from a file instead of the keychain or the host.
 3. Injection and unvalidated input: SQL, shell command, HTML, open redirect, file path, `JSON.parse` without a schema, user-controlled header.
 4. Guard that fails open: empty `catch`, `?? true`, permissive default value, missing rate limit on a public route, a check that cannot fail.
-5. Money and minors: amount, rate or balance modifiable from the client; double debit or credit; weakened minor detection; one fan's or creator's data exposed to another.
+5. Money and minors: amount, rate or balance modifiable from the client; double debit or credit; weakened minor detection; one user's data exposed to another.
 6. Migrations: overly broad `GRANT`, `SECURITY DEFINER` function without `search_path`, sensitive column readable by everyone, migration that ships before the code that reads it.
 
 For each defect: `file:line`, severity (critical / major / minor), what breaks, the concrete scenario (who does what, with which input). Before writing it down, verify it in the code: a defect you cannot trace to a real line is not reported. No style, no naming, no speculation.

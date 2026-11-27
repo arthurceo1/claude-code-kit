@@ -1,7 +1,7 @@
 #!/bin/bash
 # Only ONE HEAVY job at a time on the shared machine (tsc, next build, full vitest).
 #
-# Why: on 2026-09-28 the mini (16 GB) ran out of memory twice in
+# Why: on 2026-09-28 a 16 GB machine ran out of memory twice in
 # 30 minutes. Cause measured in the command log: three sessions in
 # parallel each launched a `tsc --noEmit` of a big project with
 # --max-old-space-size=8192, plus vitest runs, in the same minute. Force Quit

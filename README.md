@@ -25,7 +25,7 @@ Install it for me: copy each file to its destination (~/.claude/CLAUDE.md,
 ~/.claude/statusline.sh, ~/.claude/scripts/heavy-job.sh, ~/.claude/session-log.md, and
 memory/MEMORY.md into my memory folder). Adapt every file to my language: translate the
 rules, skills, sub-agents, hook comments and messages into the language I write to you in
-(keep file names, code and commands as they are). If a file already exists, do not overwrite
+(keep file names, code, commands, the `name:` values in front matter and the TYPECHECK_MAP as they are). If a file already exists, do not overwrite
 it: propose a section-by-section merge, especially for settings.json (merge env,
 autoCompactWindow, permissions.deny, hooks, statusLine with what I already have). Make the
 .py and .sh files executable. Then ask me the questions needed to fill in the <...> in

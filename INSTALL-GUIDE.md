@@ -63,6 +63,7 @@ PDF, video from an HTML source), the site-scraping skill.
 
 2. **The output style**
    ```bash
+   mkdir -p ~/.claude/output-styles
    cp output-styles/personal-style.md ~/.claude/output-styles/
    ```
    Then pick this style in `/config` (or `"outputStyle"` in settings.json). This is what
@@ -98,6 +99,7 @@ PDF, video from an HTML source), the site-scraping skill.
 
 7. **The skills**
    ```bash
+   mkdir -p ~/.claude/skills
    cp -R skills/* ~/.claude/skills/
    ```
    Check that typing `/` in a session offers `ship-to-prod`.
