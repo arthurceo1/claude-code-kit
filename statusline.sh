@@ -1,7 +1,7 @@
 #!/bin/sh
-# Statusline Claude Code : contexte utilise + cout de la session.
-# Claude Code envoie un JSON sur stdin. On lit 3 champs, rien de plus.
-# Tout champ absent est affiche "-", jamais d'erreur a l'ecran.
+# Claude Code statusline: context used + session cost.
+# Claude Code sends a JSON on stdin. We read 3 fields, nothing more.
+# Any missing field is displayed "-", never an error on screen.
 
 json=$(cat)
 
@@ -10,7 +10,7 @@ cost=$(printf '%s' "$json" | jq -r '.cost.total_cost_usd // empty' 2>/dev/null)
 model=$(printf '%s' "$json" | jq -r '.model.display_name // empty' 2>/dev/null)
 dir=$(printf '%s' "$json" | jq -r '.workspace.current_dir // .cwd // empty' 2>/dev/null)
 
-# contexte : arrondi a l'entier, avec un marqueur quand ca chauffe
+# context: rounded to an integer, with a marker when it heats up
 if [ -n "$pct" ]; then
     p=$(printf '%.0f' "$pct" 2>/dev/null || echo "$pct")
     case "$p" in

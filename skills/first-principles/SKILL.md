@@ -1,49 +1,46 @@
 ---
 name: first-principles
-description: Reconstruire un coût ou une architecture depuis son plancher physique au lieu de le comparer à l'existant. À lancer quand la question est "pourquoi c'est si cher / si lent", "ça devrait coûter combien", avant un gros chantier d'infra, ou face à un prix fournisseur qui semble subi. PAS pour un debug, un fix, une revue de code (voir /code-review) ni un nettoyage (voir /simplify).
+description: Rebuild a cost or an architecture from its physical floor instead of comparing it to what exists. Run it when the question is "why is it so expensive / so slow", "how much should it cost", before a big infra job, or when facing a vendor price that seems to be simply endured. NOT for a debug, a fix, a code review (see /code-review) or a cleanup (see /simplify).
 ---
 
-# Plancher théorique
+# Theoretical floor
 
-Le réflexe par défaut compare un coût à sa valeur d'hier. Ce skill le compare à
-son minimum physique. L'écart entre les deux est la seule marge réelle.
+The default reflex compares a cost to yesterday's value. This skill compares it to its physical
+minimum. The gap between the two is the only real margin.
 
-## 1. Vérifier le chiffre de départ (non négociable)
+## 1. Check the starting number (non-negotiable)
 
-Un plancher calculé sous un numérateur faux ne vaut rien, et ici le numérateur
-est faux une fois sur deux :
-- **Mesuré ou estimé ?** Une estimation encore allumée alors que la mesure
-  existe fausse tout le calcul (cas vécu : coût vision au P&L).
-- **Bonne unité ?** Compter les requêtes quand la facture est aux octets donne
-  un audit entièrement à côté (cas vécu : egress Supabase).
-- **Bonne fenêtre ?** Un pic mensuel lu sur une journée calme ne dit rien.
+A floor computed on a wrong numerator is worthless, and here the numerator is wrong one time in
+two:
+- **Measured or estimated?** An estimate still switched on while the measurement exists corrupts
+  the whole calculation (real case: vision cost on the P&L).
+- **Right unit?** Counting requests when the bill is in bytes produces an audit that is entirely
+  off (real case: database egress).
+- **Right window?** A monthly peak read on a quiet day says nothing.
 
-Si le chiffre n'est pas mesuré, la première livraison est la mesure, pas l'analyse.
+If the number is not measured, the first delivery is the measurement, not the analysis.
 
-## 2. Décomposer jusqu'à l'incompressible
+## 2. Decompose down to the incompressible
 
-Lister ce qui est réellement payé : GPU-secondes, octets sortis, tokens, appels
-API, heures humaines. Pour chaque poste, une seule question : **loi physique ou
-habitude héritée ?** Un prix fournisseur, un forfait, un "on a toujours fait
-comme ça" ne sont jamais des lois.
+List what is actually paid for: GPU-seconds, bytes out, tokens, API calls, human hours. For each
+item, a single question: **law of physics or inherited habit?** A vendor price, a plan, a "we have
+always done it this way" are never laws.
 
-## 3. Poser le plancher, calculer le ratio
+## 3. Set the floor, compute the ratio
 
-Plancher = ces postes incompressibles au prix spot, sans surcouche.
-Ratio = coût réel ÷ plancher.
-- Ratio sous 2 : le sujet est déjà serré. S'arrêter là et le dire.
-- Ratio au-dessus de 5 : c'est du process, pas de la matière. Ça vaut un chantier.
+Floor = these incompressible items at spot price, with no extra layer.
+Ratio = real cost ÷ floor.
+- Ratio under 2: the subject is already tight. Stop there and say so.
+- Ratio above 5: it is process, not material. It is worth a project.
 
-## 4. Reconstruire, dans cet ordre
+## 4. Rebuild, in this order
 
-Supprimer, puis simplifier, puis accélérer, puis automatiser. Une étape
-supprimée ne coûte rien et ne casse jamais. Avant de proposer une suppression,
-vérifier qu'elle ne portait pas une garantie silencieuse (auth, idempotence,
-retenue, trace de paie).
+Delete, then simplify, then speed up, then automate. A deleted step costs nothing and never
+breaks. Before proposing a deletion, check that it was not carrying a silent guarantee (auth,
+idempotence, withholding, payroll trail).
 
-## Sortie
+## Output
 
-Style de sortie du CLAUDE.md global, sans exception : le chiffre réel, le plancher,
-le ratio, une ligne par piste, la reco en une ligne. Pas de trace de
-raisonnement, pas de section "hypothèses challengées". Une hypothèse dont dépend
-le résultat = une puce, avec le test qui la trancherait.
+Output style of the global CLAUDE.md, without exception: the real number, the floor, the ratio,
+one line per lead, the recommendation in one line. No reasoning trace, no "challenged assumptions"
+section. An assumption the result depends on = one bullet, with the test that would settle it.

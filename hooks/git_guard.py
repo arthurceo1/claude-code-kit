@@ -1,38 +1,38 @@
 #!/usr/bin/env python3
-"""Garde-fous git pour toutes les sessions Claude Code (hook PreToolUse/Bash).
+"""Git guardrails for all Claude Code sessions (PreToolUse/Bash hook).
 
-Règles (voir ~/.claude/CLAUDE.md) :
-  1. JAMAIS git stash / pop / drop / apply / push / save / store / clear
-     (pile globale au dépôt, partagée entre sessions parallèles ; incident réel
-     du 01/08/2026 : un pop a ramené le travail d'une autre session, 22 fichiers
-     en conflit). Autorisés : stash create / list / show.
-  2. JAMAIS git reset --hard ni git clean -f* sans accord explicite de l'utilisateur.
-  3. JAMAIS de push forcé (-f, --force*, refspec +src:dst) sans accord de l'utilisateur.
-  4. Typecheck vert obligatoire avant tout git push sur les repos mappés
-     (voir TYPECHECK_MAP). Échappatoire d'urgence, avec accord de l'utilisateur :
-     préfixer la commande de GIT_GUARD_TYPECHECK=0 (vraie assignation, pas du
-     texte cité).
+Rules (see ~/.claude/CLAUDE.md):
+  1. NEVER git stash / pop / drop / apply / push / save / store / clear
+     (stack global to the repository, shared between parallel sessions; real
+     incident on 2026-08-01: a pop brought back another session's work, 22 files
+     in conflict). Allowed: stash create / list / show.
+  2. NEVER git reset --hard nor git clean -f* without the user's explicit approval.
+  3. NEVER a forced push (-f, --force*, refspec +src:dst) without the user's approval.
+  4. A green typecheck is mandatory before any git push on mapped repos
+     (see TYPECHECK_MAP). Emergency escape hatch, with the user's approval:
+     prefix the command with GIT_GUARD_TYPECHECK=0 (a real assignment, not
+     quoted text).
 
-Analyse (v3, durcie après revue croisée gpt-5.5 du 03/08/2026) :
-  - les continuations backslash-newline sont jointes AVANT découpe ;
-  - découpe en segments sur | ; & \n UNIQUEMENT hors quotes (un message de
-    commit contenant "; git stash" ne crée plus de faux segment) ;
-  - chaque segment est tokenisé (shlex) ; on saute assignations VAR=x,
-    wrappers (env/time/nohup/...) et leurs flags, et mots-clés shell
-    (if/then/while/...) pour trouver la commande effective ;
-  - les règles ne s'appliquent que si cette commande est `git`, avec récursion
-    dans les payloads `bash -c` / `-lc` ;
-  - jugement par TOKENS (un texte cité ne déclenche rien) ;
-  - segment intokenisable (quote non fermée résiduelle) contenant `git` :
-    analyse texte grossière, côté blocage (fail-safe).
+Analysis (v3, hardened after a cross-review by a second model on 2026-08-03):
+  - backslash-newline continuations are joined BEFORE splitting;
+  - split into segments on | ; & \n ONLY outside quotes (a commit
+    message containing "; git stash" no longer creates a false segment);
+  - each segment is tokenized (shlex); we skip VAR=x assignments,
+    wrappers (env/time/nohup/...) and their flags, and shell keywords
+    (if/then/while/...) to find the effective command;
+  - the rules only apply if that command is `git`, with recursion
+    into `bash -c` / `-lc` payloads;
+  - judgment by TOKENS (quoted text triggers nothing);
+  - untokenizable segment (residual unclosed quote) containing `git`:
+    coarse text analysis, on the blocking side (fail-safe).
 
-Threat model : l'usage ACCIDENTEL par un agent de bonne foi. Un contournement
-volontairement obfusqué reste possible (couvert en partie par permissions.deny) ;
-ce n'est pas l'objectif de ce garde.
+Threat model: ACCIDENTAL use by a well-meaning agent. A deliberately obfuscated
+bypass remains possible (partly covered by permissions.deny); that is not
+the goal of this guard.
 
-Contrat hook : exit 0 = autorisé, exit 2 = bloqué (stderr montré à l'agent).
-Erreur interne du script = autorisé (un garde cassé ne doit pas bloquer tout
-Bash) ; mais tout échec à LANCER le typecheck sur un repo mappé = bloqué.
+Hook contract: exit 0 = allowed, exit 2 = blocked (stderr shown to the agent).
+Internal script error = allowed (a broken guard must not block all
+Bash); but any failure to RUN the typecheck on a mapped repo = blocked.
 """
 import json
 import os
@@ -47,46 +47,46 @@ SHELL_KEYWORDS = ("if", "then", "else", "elif", "fi", "while", "until", "do", "d
 GIT_GLOBAL_OPTS_WITH_ARG = ("-C", "-c", "--git-dir", "--work-tree", "--exec-path")
 
 TYPECHECK_MAP = [
-    # (motif cherché dans l'URL du remote origin, args passés à node_modules/.bin/tsc,
-    #  description affichée). À PERSONNALISER : une ligne par repo où le typecheck
-    #  doit être vert avant tout push. Laisser la liste vide désactive cette règle,
-    #  les gardes git (stash/reset/clean/force) continuent de s'appliquer.
-    # ("mon-repo", ["--noEmit"], "tsc --noEmit"),
-    # ("mon-monorepo", ["--noEmit", "-p", "apps/web/tsconfig.json"],
+    # (pattern searched in the origin remote URL, args passed to node_modules/.bin/tsc,
+    #  displayed description). TO CUSTOMIZE: one line per repo where the typecheck
+    #  must be green before any push. Leaving the list empty disables this rule,
+    #  the git guards (stash/reset/clean/force) still apply.
+    # ("my-repo", ["--noEmit"], "tsc --noEmit"),
+    # ("my-monorepo", ["--noEmit", "-p", "apps/web/tsconfig.json"],
     #  "tsc --noEmit -p apps/web/tsconfig.json"),
 ]
 
-TSC_TIMEOUT = 360  # secondes ; fail-closed au-delà
+TSC_TIMEOUT = 360  # seconds; fail-closed beyond that
 
 STASH_MSG = (
-    "BLOQUÉ par le garde-fou git (règle du setup, non négociable) : `git stash` est "
-    "interdit sur ces repos. La pile de stash est GLOBALE au dépôt et partagée entre "
-    "les sessions parallèles : un pop peut rendre le travail d'une AUTRE session "
-    "(incident réel du 01/08/2026, 22 fichiers en conflit). À la place : commite tôt "
-    "(quitte à réécrire), travaille dans un worktree dédié (`git worktree add`), ou "
-    "utilise `git stash create` (fabrique un commit sans toucher la pile)."
+    "BLOCKED by the git guardrail (setup rule, non-negotiable): `git stash` is "
+    "forbidden on these repos. The stash stack is GLOBAL to the repository and shared between "
+    "parallel sessions: a pop can hand back ANOTHER session's work "
+    "(real incident on 2026-08-01, 22 files in conflict). Instead: commit early "
+    "(even if you rewrite later), work in a dedicated worktree (`git worktree add`), or "
+    "use `git stash create` (makes a commit without touching the stack)."
 )
 RESET_MSG = (
-    "BLOQUÉ par le garde-fou git : `git reset --hard` est interdit sans accord "
-    "explicite d'l'utilisateur (chemins partagés entre sessions parallèles, perte de travail "
-    "possible). Alternatives : `git restore <fichier>` ciblé, ou un worktree jetable. "
-    "Si c'est vraiment nécessaire, demande d'abord à l'utilisateur."
+    "BLOCKED by the git guardrail: `git reset --hard` is forbidden without the user's "
+    "explicit approval (paths shared between parallel sessions, possible loss of work). "
+    "Alternatives: a targeted `git restore <file>`, or a throwaway worktree. "
+    "If it is really necessary, ask the user first."
 )
 CLEAN_MSG = (
-    "BLOQUÉ par le garde-fou git : `git clean -f` est interdit sans accord explicite "
-    "d'l'utilisateur (supprime des fichiers non suivis qui peuvent appartenir à une autre "
-    "session parallèle). `git clean -n` (dry-run) est autorisé ; pour le reste, "
-    "demande à l'utilisateur."
+    "BLOCKED by the git guardrail: `git clean -f` is forbidden without the user's explicit "
+    "approval (deletes untracked files that may belong to another "
+    "parallel session). `git clean -n` (dry-run) is allowed; for anything else, "
+    "ask the user."
 )
 FORCE_MSG = (
-    "BLOQUÉ par le garde-fou git : push forcé interdit sans accord explicite de l'utilisateur "
-    "(réécriture d'historique sur un repo partagé entre sessions). Ça inclut -f, "
-    "--force*, les options courtes groupées contenant f, et les refspecs +src:dst. "
-    "Demande à l'utilisateur avant."
+    "BLOCKED by the git guardrail: forced push is forbidden without the user's explicit approval "
+    "(history rewrite on a repo shared between sessions). This includes -f, "
+    "--force*, grouped short options containing f, and +src:dst refspecs. "
+    "Ask the user first."
 )
 
-# Positionné pendant l'analyse si l'échappatoire GIT_GUARD_TYPECHECK=0 apparaît
-# comme VRAIE assignation en préfixe de commande (pas du texte cité).
+# Set during the analysis if the GIT_GUARD_TYPECHECK=0 escape hatch appears
+# as a REAL assignment prefixing a command (not quoted text).
 HATCH = {"active": False}
 
 
@@ -101,8 +101,8 @@ def allow_with_message(msg):
 
 
 def split_segments(cmd):
-    """Découpe sur | ; & et retours ligne, HORS quotes. Les continuations
-    backslash-newline ont déjà été jointes par l'appelant."""
+    """Split on | ; & and newlines, OUTSIDE quotes. Backslash-newline
+    continuations have already been joined by the caller."""
     segs, buf, quote, esc = [], [], None, False
     for ch in cmd:
         if esc:
@@ -130,9 +130,9 @@ def split_segments(cmd):
 
 
 def git_token_lists(segment, depth=0):
-    """[(kind, payload)] où kind = 'tokens' (payload = tokens depuis git) ou
-    'raw' (fallback texte). Saute assignations, wrappers + leurs flags, et
-    mots-clés shell ; récurse dans bash -c / -lc."""
+    """[(kind, payload)] where kind = 'tokens' (payload = tokens from git) or
+    'raw' (text fallback). Skips assignments, wrappers + their flags, and
+    shell keywords; recurses into bash -c / -lc."""
     out = []
     if depth > 4:
         return out
@@ -164,7 +164,7 @@ def git_token_lists(segment, depth=0):
         out.append(("tokens", tokens[i:]))
     elif head in SHELLS:
         for j in range(i + 1, len(tokens) - 1):
-            # -c exact ou groupé (-lc, -xc...) : le payload est le token suivant.
+            # exact -c or grouped (-lc, -xc...): the payload is the next token.
             if tokens[j] == "-c" or (re.match(r"^-[a-zA-Z]+$", tokens[j]) and "c" in tokens[j]):
                 for sub in split_segments(tokens[j + 1]):
                     out.extend(git_token_lists(sub, depth + 1))
@@ -172,7 +172,7 @@ def git_token_lists(segment, depth=0):
 
 
 def git_subcommand(tokens):
-    """(sous-commande, tokens restants, valeur de -C éventuelle)."""
+    """(subcommand, remaining tokens, value of -C if any)."""
     i, c_dir = 1, None
     while i < len(tokens):
         t = tokens[i]
@@ -207,12 +207,12 @@ def check_tokens(tokens):
                 deny(FORCE_MSG)
             if re.match(r"^-[a-zA-Z]+$", t) and "f" in t:  # -f, -uf, -fu...
                 deny(FORCE_MSG)
-            if t.startswith("+") and len(t) > 1:  # refspec forcée +src:dst
+            if t.startswith("+") and len(t) > 1:  # forced refspec +src:dst
                 deny(FORCE_MSG)
 
 
 def check_raw(segment):
-    """Fallback texte pour segments intokenisables : grossier, côté blocage."""
+    """Text fallback for untokenizable segments: coarse, on the blocking side."""
     opts = r"(?:-C\s+\S+\s+|-c\s+\S+\s+|--git-dir=\S+\s+|--work-tree=\S+\s+)*"
     m = re.search(r"\bgit\s+" + opts + r"stash\b\s*(\S*)", segment)
     if m and m.group(1) not in ("create", "list", "show"):
@@ -230,8 +230,8 @@ def check_raw(segment):
 
 
 def push_c_dirs(entries):
-    """Les valeurs -C des commandes git push détectées (prioritaires pour
-    identifier le repo à typechecker)."""
+    """The -C values of detected git push commands (prioritized to
+    identify the repo to typecheck)."""
     dirs = []
     for kind, payload in entries:
         if kind == "tokens":
@@ -287,7 +287,7 @@ def find_repo_dir(cmd, cwd, priority_dirs):
 def check_typecheck_gate(cmd, cwd, priority_dirs):
     if os.environ.get("GIT_GUARD_TYPECHECK") == "0" or HATCH["active"]:
         allow_with_message(
-            "⚠️ Garde typecheck désactivé explicitement (GIT_GUARD_TYPECHECK=0) pour ce push."
+            "⚠️ Typecheck guard explicitly disabled (GIT_GUARD_TYPECHECK=0) for this push."
         )
     origin, toplevel = find_repo_dir(cmd, cwd, priority_dirs)
     if not origin:
@@ -296,13 +296,13 @@ def check_typecheck_gate(cmd, cwd, priority_dirs):
         if pattern in origin:
             tsc_bin = os.path.join(toplevel, "node_modules", ".bin", "tsc")
             if not os.path.exists(tsc_bin):
-                # Trade-off assumé (revue du 03/08, finding 5) : un worktree sans
-                # node_modules ne peut pas typechecker ; exiger un npm ci de
-                # plusieurs minutes pousserait vers l'échappatoire permanente.
-                # Le CI GitHub (typecheck.yml) rattrape ce cas après push.
+                # Accepted trade-off (review of Aug 3, finding 5): a worktree without
+                # node_modules cannot typecheck; requiring an npm ci of
+                # several minutes would push toward the permanent escape hatch.
+                # The GitHub CI (typecheck.yml) catches this case after the push.
                 allow_with_message(
-                    "⚠️ Garde typecheck sauté : node_modules absent de " + toplevel
-                    + " (worktree sans install ?). Le CI GitHub vérifiera après push."
+                    "⚠️ Typecheck guard skipped: node_modules missing from " + toplevel
+                    + " (worktree without install?). The GitHub CI will check after the push."
                 )
             try:
                 res = subprocess.run(
@@ -311,41 +311,41 @@ def check_typecheck_gate(cmd, cwd, priority_dirs):
                 )
             except subprocess.TimeoutExpired:
                 deny(
-                    "BLOQUÉ : le typecheck (" + desc + ") n'a pas fini en " + str(TSC_TIMEOUT)
-                    + "s dans " + toplevel + ". Lance-le à la main, vérifie qu'il est vert, "
-                    "puis relance le push (ou GIT_GUARD_TYPECHECK=0 avec l'accord de l'utilisateur)."
+                    "BLOCKED: the typecheck (" + desc + ") did not finish within " + str(TSC_TIMEOUT)
+                    + "s in " + toplevel + ". Run it by hand, check that it is green, "
+                    "then retry the push (or GIT_GUARD_TYPECHECK=0 with the user's approval)."
                 )
             except Exception as e:
-                # FileNotFoundError, PermissionError... : fail-closed, jamais
-                # d'allow silencieux quand le garde ne peut pas vérifier.
+                # FileNotFoundError, PermissionError...: fail-closed, never
+                # a silent allow when the guard cannot verify.
                 deny(
-                    "BLOQUÉ : impossible de LANCER le typecheck (" + desc + ") dans "
-                    + toplevel + " : " + repr(e) + ". Vérifie l'environnement, lance le "
-                    "typecheck à la main, puis relance le push."
+                    "BLOCKED: unable to RUN the typecheck (" + desc + ") in "
+                    + toplevel + ": " + repr(e) + ". Check the environment, run the "
+                    "typecheck by hand, then retry the push."
                 )
             out = (res.stdout or "") + "\n" + (res.stderr or "")
-            # Les erreurs dans .next/ sont des artefacts de build périmés (ex :
-            # .next/types/validator.ts référençant une route supprimée depuis le
-            # dernier build). Vercel rebuilde de zéro et reste le filet pour la
-            # conformance des routes ; on ne juge que le code source.
+            # Errors in .next/ are stale build artifacts (e.g.
+            # .next/types/validator.ts referencing a route deleted since the
+            # last build). Vercel rebuilds from scratch and remains the safety net for
+            # route conformance; we only judge the source code.
             err_lines = [
                 l for l in out.splitlines()
                 if "error TS" in l and not re.match(r"(?:.*/)?\.next/", l.strip())
             ]
             if err_lines:
                 deny(
-                    "BLOQUÉ : typecheck ROUGE (" + desc + ") dans " + toplevel + ". "
-                    "Règle d'l'utilisateur : on ne pousse jamais du code qui ne typecheck pas. "
-                    "Corrige d'abord :\n" + "\n".join(err_lines[-25:])
+                    "BLOCKED: typecheck RED (" + desc + ") in " + toplevel + ". "
+                    "The user's rule: we never push code that does not typecheck. "
+                    "Fix it first:\n" + "\n".join(err_lines[-25:])
                 )
             if res.returncode != 0 and "error TS" not in out:
                 deny(
-                    "BLOQUÉ : le typecheck (" + desc + ") a échoué sans erreur TS lisible "
-                    "dans " + toplevel + " (le garde ne peut pas vérifier). Détail :\n"
+                    "BLOCKED: the typecheck (" + desc + ") failed with no readable TS error "
+                    "in " + toplevel + " (the guard cannot verify). Detail:\n"
                     + "\n".join(out.strip().splitlines()[-15:])
                 )
             return
-    # repo non mappé : pas de gate
+    # unmapped repo: no gate
 
 
 def main():
@@ -356,8 +356,8 @@ def main():
     cmd = (data.get("tool_input") or {}).get("command") or ""
     if "git" not in cmd:
         sys.exit(0)
-    # Continuations backslash-newline : le shell les joint, nous aussi (revue
-    # 03/08, finding 1 : sinon `git reset \\\n --hard` échappe au découpage).
+    # Backslash-newline continuations: the shell joins them, so do we (review
+    # of Aug 3, finding 1: otherwise `git reset \\\n --hard` escapes the splitting).
     cmd_joined = re.sub(r"\\\n\s*", " ", cmd)
     entries = []
     for segment in split_segments(cmd_joined):
@@ -378,5 +378,5 @@ if __name__ == "__main__":
     except SystemExit:
         raise
     except Exception:
-        # Un garde cassé ne doit jamais bloquer tout Bash : on autorise.
+        # A broken guard must never block all of Bash: we allow.
         sys.exit(0)

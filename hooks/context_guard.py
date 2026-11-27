@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
-"""Rappel de compaction pour toutes les sessions Claude Code (hook Stop).
+"""Compaction reminder for all Claude Code sessions (Stop hook).
 
-Pourquoi (mesuré le 22/09/2026) :
-  Avec la fenêtre de contexte à 1 million, la compaction automatique ne se
-  déclenche plus qu'aux alentours de 950k, contre ~180k du temps de la fenêtre
-  200k. Le garde-fou existe donc toujours, mais 5 fois plus haut. Résultat
-  mesuré sur les sessions mesurées : 6 conversations tournaient entre 805k et
-  986k avec ZÉRO compaction, chaque message y coûtant jusqu'à 19 fois le prix
-  d'un message dans une session neuve (51k).
+Why (measured on 2026-09-22):
+  With the context window at 1 million, automatic compaction only kicks in
+  around 950k, versus ~180k back when the window was 200k. The safety net still
+  exists, but 5 times higher. Measured result on the sessions measured: 6
+  conversations were running between 805k and 986k with ZERO compaction, every
+  message there costing up to 19 times the price of a message in a fresh
+  session (51k).
 
-Ce que fait ce hook :
-  À la FIN d'une réponse (événement Stop, jamais au milieu d'une action), il lit
-  le contexte réellement consommé dans le transcript et affiche un rappel quand
-  on franchit un palier. Il ne compacte rien tout seul, il ne bloque rien, et
-  il n'injecte AUCUN texte dans le contexte (le message est affiché à l'écran,
-  pas ajouté à la conversation) : son coût en tokens est donc nul.
+What this hook does:
+  At the END of a response (Stop event, never in the middle of an action), it
+  reads the context actually consumed from the transcript and shows a reminder
+  when a threshold is crossed. It compacts nothing by itself, it blocks nothing,
+  and it injects NO text into the context (the message is displayed on screen,
+  not added to the conversation): its token cost is therefore zero.
 
-Règle de l'utilisateur : compacter à la fin d'un sujet, jamais en plein milieu. Le hook
-se contente donc de signaler ; c'est l'utilisateur qui juge si le sujet est terminé.
+User rule: compact at the end of a topic, never in the middle. The hook
+therefore only signals; it is the user who judges whether the topic is finished.
 
-Défensif par construction : toute anomalie (stdin vide, JSON illisible,
-transcript absent) se termine par un exit 0 silencieux. Ce hook ne doit jamais
-empêcher une réponse d'aboutir.
+Defensive by construction: any anomaly (empty stdin, unreadable JSON, missing
+transcript) ends with a silent exit 0. This hook must never prevent a response
+from completing.
 """
 
 import json
@@ -29,31 +29,31 @@ import os
 import sys
 import tempfile
 
-# 60 % d'une fenêtre de 1M. Ajustable sans toucher au code.
-SEUIL = int(os.environ.get("CONTEXT_GUARD_SEUIL", "600000"))
-PALIER = 100_000  # on réalerte tous les 100k au-dessus du seuil
+# 60% of a 1M window. Adjustable without touching the code.
+THRESHOLD = int(os.environ.get("CONTEXT_GUARD_THRESHOLD", "600000"))
+STEP = 100_000  # remind again every 100k above the threshold
 
 
-def contexte_actuel(transcript):
-    """Dernier contexte connu du transcript, en tokens. 0 si illisible."""
+def current_context(transcript):
+    """Last known context of the transcript, in tokens. 0 if unreadable."""
     try:
-        taille = os.path.getsize(transcript)
+        size = os.path.getsize(transcript)
     except OSError:
         return 0
-    # On ne lit que la fin du fichier : un transcript peut peser des dizaines de Mo.
-    debut = max(0, taille - 2_000_000)
+    # Only read the end of the file: a transcript can weigh tens of MB.
+    start = max(0, size - 2_000_000)
     try:
         with open(transcript, "rb") as fh:
-            fh.seek(debut)
-            lignes = fh.read().decode("utf-8", "ignore").splitlines()
+            fh.seek(start)
+            lines = fh.read().decode("utf-8", "ignore").splitlines()
     except OSError:
         return 0
 
-    for ligne in reversed(lignes):
-        if '"usage"' not in ligne:
+    for line in reversed(lines):
+        if '"usage"' not in line:
             continue
         try:
-            usage = (json.loads(ligne).get("message") or {}).get("usage")
+            usage = (json.loads(line).get("message") or {}).get("usage")
         except (ValueError, AttributeError):
             continue
         if not isinstance(usage, dict):
@@ -68,22 +68,22 @@ def contexte_actuel(transcript):
     return 0
 
 
-def deja_signale(session_id, palier):
-    """Vrai si ce palier a déjà été annoncé pour cette session."""
+def already_reported(session_id, step):
+    """True if this step has already been announced for this session."""
     if not session_id:
         return False
-    marqueur = os.path.join(
+    marker = os.path.join(
         tempfile.gettempdir(), f"claude-ctx-guard-{session_id[:16]}"
     )
     try:
-        with open(marqueur) as fh:
-            if int(fh.read().strip() or 0) >= palier:
+        with open(marker) as fh:
+            if int(fh.read().strip() or 0) >= step:
                 return True
     except (OSError, ValueError):
         pass
     try:
-        with open(marqueur, "w") as fh:
-            fh.write(str(palier))
+        with open(marker, "w") as fh:
+            fh.write(str(step))
     except OSError:
         pass
     return False
@@ -91,32 +91,32 @@ def deja_signale(session_id, palier):
 
 def main():
     try:
-        entree = json.load(sys.stdin)
+        payload = json.load(sys.stdin)
     except (ValueError, OSError):
         return
 
-    transcript = entree.get("transcript_path")
+    transcript = payload.get("transcript_path")
     if not transcript or not os.path.exists(transcript):
         return
 
-    contexte = contexte_actuel(transcript)
-    if contexte < SEUIL:
+    context = current_context(transcript)
+    if context < THRESHOLD:
         return
 
-    palier = (contexte // PALIER) * PALIER
-    if deja_signale(entree.get("session_id", ""), palier):
+    step = (context // STEP) * STEP
+    if already_reported(payload.get("session_id", ""), step):
         return
 
-    pct = contexte * 100 // 1_000_000
-    cout = max(1, contexte // 51_000)
+    pct = context * 100 // 1_000_000
+    cost = max(1, context // 51_000)
     message = (
-        f"⚠️  Contexte à {contexte // 1000}k ({pct} %). "
-        f"Chaque message ici coûte environ {cout}× celui d'une session neuve. "
-        f"Si ton sujet est terminé : /compact, ou ouvre une session fraîche."
+        f"⚠️  Context at {context // 1000}k ({pct}%). "
+        f"Every message here costs about {cost}x that of a fresh session. "
+        f"If your topic is finished: /compact, or open a fresh session."
     )
 
-    # stderr s'affiche dans le terminal ; systemMessage s'affiche dans l'UI.
-    # Aucun des deux n'entre dans le contexte de la conversation.
+    # stderr is shown in the terminal; systemMessage is shown in the UI.
+    # Neither enters the conversation's context.
     print(message, file=sys.stderr)
     print(json.dumps({"systemMessage": message}))
 
@@ -124,6 +124,6 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except Exception:  # un garde-fou ne doit jamais casser une session
+    except Exception:  # a guardrail must never break a session
         pass
     sys.exit(0)

@@ -1,68 +1,69 @@
 # Claude Code Kit
 
-Une configuration Claude Code complète, prête à copier : le `CLAUDE.md` global, un modèle de
-`CLAUDE.md` par projet, un style de réponse, deux relecteurs fixes (sous-agents), cinq skills,
-deux hooks, une barre d'état, la mémoire et le journal. Rodée sur ~7 mois, une quinzaine de
-projets, plusieurs sessions en parallèle, par un fondateur non-technique.
+A complete, copy-ready Claude Code setup: the global `CLAUDE.md`, a per-project `CLAUDE.md`
+template, a response style, two fixed reviewers (sub-agents), five skills, two hooks, a status
+line, memory and a session journal. Battle-tested over ~7 months, about fifteen projects and
+several parallel sessions, by a non-technical founder.
 
-Aucune information personnelle, aucune donnée business : uniquement de la structure et des
-règles, avec des `<...>` à remplacer par les tiennes.
+No personal information, no business data: only structure and rules, with `<...>` placeholders
+for you to fill in.
 
-## Télécharger
+## Download
 
-- Tout d'un coup : **[claude-code-kit.zip](../../archive/refs/heads/main.zip)** (le bouton vert
-  « Code » puis « Download ZIP » fait la même chose).
-- Un seul fichier qui contient tout : [`KIT-COMPLET.md`](KIT-COMPLET.md) (à coller à Claude).
+- Everything at once: **[claude-code-kit.zip](../../archive/refs/heads/main.zip)** (the green
+  "Code" button, then "Download ZIP", does the same thing).
+- A single file that contains everything: [`FULL-KIT.md`](FULL-KIT.md) (paste it to Claude).
 
-## Installation en une phrase (à copier-coller dans Claude Code)
+## One-sentence install (copy-paste into Claude Code)
 
-Dézippe le kit, ouvre Claude Code dans le dossier dézippé, et colle ceci :
+Unzip the kit, open Claude Code in the unzipped folder, and paste this:
 
 ```
-Ce dossier est un kit de configuration Claude Code (lis GUIDE-INSTALLATION.md d'abord).
-Installe-le chez moi : copie chaque fichier à sa destination (~/.claude/CLAUDE.md,
+This folder is a Claude Code configuration kit (read INSTALL-GUIDE.md first).
+Install it for me: copy each file to its destination (~/.claude/CLAUDE.md,
 ~/.claude/output-styles/, ~/.claude/agents/, ~/.claude/skills/, ~/.claude/hooks/,
-~/.claude/statusline.sh, ~/.claude/scripts/lourd.sh, ~/.claude/session-log.md, et
-memoire/MEMORY.md dans mon dossier mémoire). Si un fichier existe déjà, ne l'écrase pas :
-propose une fusion section par section, surtout pour settings.json (fusionne env,
-autoCompactWindow, permissions.deny, hooks, statusLine avec ce que j'ai). Rends exécutables
-les .py et .sh. Ensuite, pose-moi les questions nécessaires pour remplir les <...> de
-~/.claude/CLAUDE.md (qui je suis, ma langue, mes projets avec leur politique de push, mes
-seuils de coût) et la TYPECHECK_MAP de hooks/git_guard.py. Termine en vérifiant que
-revue-securite et revue-logique apparaissent dans /agents et que pousser-en-prod apparaît
-dans la liste des skills, puis fais-moi un récap de ce qui est installé et de ce qui reste
-à personnaliser.
+~/.claude/statusline.sh, ~/.claude/scripts/heavy-job.sh, ~/.claude/session-log.md, and
+memory/MEMORY.md into my memory folder). Adapt every file to my language: translate the
+rules, skills, sub-agents, hook comments and messages into the language I write to you in
+(keep file names, code and commands as they are). If a file already exists, do not overwrite
+it: propose a section-by-section merge, especially for settings.json (merge env,
+autoCompactWindow, permissions.deny, hooks, statusLine with what I already have). Make the
+.py and .sh files executable. Then ask me the questions needed to fill in the <...> in
+~/.claude/CLAUDE.md (who I am, my language, my projects with their push policy, my cost
+thresholds) and the TYPECHECK_MAP in hooks/git_guard.py. Finish by checking that
+security-reviewer and logic-reviewer show up in /agents and that ship-to-prod shows up in the
+skills list, then give me a recap of what is installed and what is left to customize.
 ```
 
-Si tu as déjà une configuration, remplace « Installe-le chez moi » par « Compare-le à ma
-configuration actuelle et propose-moi, point par point, ce qui vaut la peine d'être adopté ».
+If you already have a configuration, replace "Install it for me" with "Compare it to my current
+configuration and propose, point by point, what is worth adopting".
 
-## Ce qu'il y a dedans
+## What is inside
 
-| Dossier / fichier | Destination | Rôle |
+| Folder / file | Destination | Role |
 |---|---|---|
-| `CLAUDE.md` | `~/.claude/CLAUDE.md` | Règles transverses, chargées à chaque session |
-| `CLAUDE-projet.template.md` | `<repo>/CLAUDE.md` | Contexte d'un projet (stack, pièges, politique de push) |
-| `output-styles/style-perso.md` | `~/.claude/output-styles/` | Réponse d'abord, puces, questions à la fin, jamais de pavés |
-| `agents/` | `~/.claude/agents/` | `revue-securite` et `revue-logique`, les deux relecteurs à contexte neuf |
-| `skills/` | `~/.claude/skills/` | `pousser-en-prod`, `verifier-en-vrai`, `reprise-apres-coupure`, `audit-multi-agents`, `first-principles` |
-| `hooks/` | `~/.claude/hooks/` | `git_guard.py` (stash, reset, clean, push forcé, typecheck avant push) et `context_guard.py` (rappel à 60 % de contexte) |
-| `statusline.sh` | `~/.claude/` | Dossier, modèle, contexte en %, coût de la session (`jq` requis) |
-| `scripts/lourd.sh` | `~/.claude/scripts/` | Un seul job lourd à la fois sur une machine partagée |
-| `memoire/` | ton dossier mémoire | Index + deux fiches d'exemple (le format compte plus que le contenu) |
-| `session-log.md` | `~/.claude/` | Journal : une ligne par session, les récentes en haut, 14 jours |
-| `settings.json` | `~/.claude/settings.json` | À FUSIONNER : style, variables, compaction, deny-list, hooks, statusline |
-| `GUIDE-INSTALLATION.md` | à lire | L'ordre d'installation, les 8 erreurs qui coûtent le plus cher |
-| `KIT-COMPLET.md` | à coller à Claude | Tout le kit en un seul fichier |
+| `CLAUDE.md` | `~/.claude/CLAUDE.md` | Cross-project rules, loaded every session |
+| `CLAUDE-project.template.md` | `<repo>/CLAUDE.md` | One project's context (stack, pitfalls, push policy) |
+| `output-styles/personal-style.md` | `~/.claude/output-styles/` | Answer first, bullets, questions at the end, never walls of prose |
+| `agents/` | `~/.claude/agents/` | `security-reviewer` and `logic-reviewer`, the two fresh-context reviewers |
+| `skills/` | `~/.claude/skills/` | `ship-to-prod`, `verify-for-real`, `resume-after-interruption`, `multi-agent-audit`, `first-principles` |
+| `hooks/` | `~/.claude/hooks/` | `git_guard.py` (stash, reset, clean, force push, typecheck before push) and `context_guard.py` (reminder at 60% context) |
+| `statusline.sh` | `~/.claude/` | Folder, model, context %, session cost (`jq` required) |
+| `scripts/heavy-job.sh` | `~/.claude/scripts/` | One heavy job at a time on a shared machine |
+| `memory/` | your memory folder | Index + two example notes (the format matters more than the content) |
+| `session-log.md` | `~/.claude/` | Journal: one line per session, newest on top, 14 days |
+| `settings.json` | `~/.claude/settings.json` | TO MERGE: style, variables, compaction, deny-list, hooks, status line |
+| `INSTALL-GUIDE.md` | to read | The install order, the 8 most expensive mistakes |
+| `FULL-KIT.md` | paste to Claude | The whole kit in a single file |
 
-## Si tu as déjà reçu le guide « How We Work With Claude Code »
+## If you already received the guide "How We Work With Claude Code"
 
-Le guide explique le pourquoi ; ce kit est le quoi, à jour d'octobre 2026. Ce qui a changé
-depuis le guide : la revue croisée par un autre modèle est remplacée par deux sous-agents
-Claude fixes, la mise en prod est un seul skill tracé, le coût d'une session a été mesuré
-(98 % = la relecture du contexte, d'où la barre d'état, le hook de contexte et la compaction
-automatique), et le journal se garde 14 jours. Le détail est en tête de `KIT-COMPLET.md`.
+The guide explains the why; this kit is the what, up to date as of October 2026. What changed
+since the guide: cross-review by another model is replaced by two fixed Claude sub-agents, going
+to production is a single traced skill, the cost of a session has been measured (98% = re-reading
+the context, hence the status line, the context hook and automatic compaction), and the journal
+is kept for 14 days. The details are at the top of `FULL-KIT.md`.
 
-## Licence
+## License
 
-Fais-en ce que tu veux. Si tu l'améliores, renvoie l'ascenseur.
+Do whatever you want with it. If you improve it, pay it forward.

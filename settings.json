@@ -55,7 +55,7 @@
             "type": "command",
             "command": "python3 ~/.claude/hooks/git_guard.py",
             "timeout": 420,
-            "statusMessage": "Garde-fous git (stash/reset/clean/force + typecheck avant push)"
+            "statusMessage": "Git guardrails (stash/reset/clean/force + typecheck before push)"
           }
         ]
       }
@@ -67,7 +67,7 @@
             "type": "command",
             "command": "python3 ~/.claude/hooks/context_guard.py",
             "timeout": 10,
-            "statusMessage": "Garde-fou de contexte"
+            "statusMessage": "Context guardrail"
           }
         ]
       }
