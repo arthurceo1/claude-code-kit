@@ -38,6 +38,12 @@ skills list, then give me a recap of what is installed and what is left to custo
 If you already have a configuration, replace "Install it for me" with "Compare it to my current
 configuration and propose, point by point, what is worth adopting".
 
+## New: Guide V2, the agent system
+
+[`GUIDE-V2.md`](GUIDE-V2.md) ([en français](GUIDE-V2.fr.md)) goes from "a Claude that answers" to "a Claude that works":
+one agent per domain, what wakes it, the autonomy it earns, and a loop that turns every mistake into a proven rule. The
+tools and templates are in `agent-system/`; `FULL-KIT.md` does not contain them.
+
 ## What is inside
 
 | Folder / file | Destination | Role |
@@ -45,7 +51,8 @@ configuration and propose, point by point, what is worth adopting".
 | `CLAUDE.md` | `~/.claude/CLAUDE.md` | Cross-project rules, loaded every session |
 | `CLAUDE-project.template.md` | `<repo>/CLAUDE.md` | One project's context (stack, pitfalls, push policy) |
 | `output-styles/personal-style.md` | `~/.claude/output-styles/` | Answer first, bullets, questions at the end, never walls of prose |
-| `agents/` | `~/.claude/agents/` | `security-reviewer` and `logic-reviewer`, the two fresh-context reviewers |
+| `agents/` | `~/.claude/agents/` | `security-reviewer` and `logic-reviewer`, the two fresh-context reviewers; `advisor` and `contradictor`, read-only |
+| `agent-system/` | `~/.claude/agent-system/` | Guide V2: templates and five small tools (autonomy, errors, shared board, wake, watchdog) |
 | `skills/` | `~/.claude/skills/` | `ship-to-prod`, `verify-for-real`, `resume-after-interruption`, `multi-agent-audit`, `first-principles` |
 | `hooks/` | `~/.claude/hooks/` | `git_guard.py` (stash, reset, clean, force push, typecheck before push) and `context_guard.py` (reminder at 60% context) |
 | `statusline.sh` | `~/.claude/` | Folder, model, context %, session cost (`jq` required) |

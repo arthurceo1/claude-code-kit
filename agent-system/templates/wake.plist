@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- macOS: fill in the capitals, save as ~/Library/LaunchAgents/local.agents.wake.plist, then
+     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.agents.wake.plist
+     PATH must contain the folders printed by: which gh claude -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>local.agents.wake</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>/Users/YOU/.claude/agent-system/tools/wake.py</string>
+    <string>--repo</string><string>OWNER/REPO</string>
+    <string>--project</string><string>/Users/YOU/PROJECT</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/Users/YOU/.local/bin:/usr/bin:/bin</string></dict>
+  <key>StartInterval</key><integer>300</integer>
+  <key>StandardErrorPath</key><string>/tmp/agents-wake.err</string>
+</dict>
+</plist>
